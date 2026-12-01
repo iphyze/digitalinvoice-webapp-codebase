@@ -5,6 +5,13 @@ Options -Indexes
   RewriteEngine On
   RewriteBase /
 
+  # VAPT-08: HTTPS before SPA fallback; fixed production host avoids Host injection.
+  RewriteCond %{HTTPS} !=on
+  RewriteRule ^ https://app.teecomsintegratedsolutions.ng%{REQUEST_URI} [R=308,L,NE]
+  # VAPT-15: serve well-known files directly, including a genuine 404 if absent.
+  RewriteRule ^\.well-known/(?:[^./][^/]*/)*[^./][^/]*$ - [L]
+  RewriteRule (^|/)\. - [F,L]
+
   # Assets requested under a nested path (e.g. /app/assets/x.js) -> /assets/x.js
   RewriteCond %{REQUEST_FILENAME} !-f
   RewriteRule ^[^/]+/assets/(.+)$ /assets/$1 [L]
@@ -29,6 +36,28 @@ Options -Indexes
   <FilesMatch "^(index\.html|site\.webmanifest)$">
     Header set Cache-Control "no-cache"
   </FilesMatch>
+  # VAPT-08 / VAPT-12: preserve the existing integration CSP verbatim.
+  Header unset X-Powered-By
+  Header always unset X-Powered-By
+  Header unset Server
+  Header always unset Server
+  Header unset Strict-Transport-Security
+  Header always set Strict-Transport-Security "max-age=31536000; includeSubDomains" "expr=%{HTTPS} == 'on'"
+  Header unset Permissions-Policy
+  Header always set Permissions-Policy "camera=(), microphone=(), geolocation=(), payment=(), usb=(), interest-cohort=()"
+  Header unset Cross-Origin-Opener-Policy
+  Header always set Cross-Origin-Opener-Policy "same-origin-allow-popups"
+  Header unset Cross-Origin-Resource-Policy
+  Header always set Cross-Origin-Resource-Policy "same-origin"
+  Header unset X-Permitted-Cross-Domain-Policies
+  Header always set X-Permitted-Cross-Domain-Policies "none"
+  Header unset X-Content-Type-Options
+  Header unset Referrer-Policy
+  Header unset X-Frame-Options
+  Header unset Content-Security-Policy
+  <Files "security.txt">
+    Header always set Cache-Control "no-cache"
+  </Files>
   Header always set X-Content-Type-Options "nosniff"
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
   Header always set X-Frame-Options "DENY"
@@ -43,3 +72,9 @@ Options -Indexes
   AddType application/manifest+json .webmanifest
   AddType font/woff2 .woff2
 </IfModule>
+
+# VAPT-15: RFC 9116 plain text, UTF-8.
+<Files "security.txt">
+  ForceType text/plain
+  AddDefaultCharset UTF-8
+</Files>

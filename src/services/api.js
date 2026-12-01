@@ -45,6 +45,10 @@ const sessionMessageFromError = (error, fallback = 'Your session has expired. Pl
     || fallback
 );
 
+// VAPT-05 / VAPT-06: temporary request throttling is not an invalid session.
+const isRateLimitResponse = (error) => error?.response?.status === 429
+  || (error?.response?.status === 503 && error?.response?.data?.code === 'rate_limit_unavailable');
+
 const notifySessionExpired = (error) => {
   onSessionExpired(sessionMessageFromError(error));
 };
@@ -201,6 +205,8 @@ api.interceptors.response.use(
         await initialiseCsrfToken();
         return api(request);
       } catch (csrfError) {
+        // Do not retry writes automatically after throttling, or discard a valid session.
+        if (isRateLimitResponse(csrfError)) return Promise.reject(csrfError);
         setCsrfToken(null);
         onSessionExpired();
         return Promise.reject(csrfError);
@@ -223,6 +229,7 @@ api.interceptors.response.use(
       await refreshAuthenticatedSession();
       return api(request);
     } catch (refreshError) {
+      if (isRateLimitResponse(refreshError)) return Promise.reject(refreshError);
       setCsrfToken(null);
       notifySessionExpired(refreshError);
       return Promise.reject(refreshError);

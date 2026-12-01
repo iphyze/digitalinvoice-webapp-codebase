@@ -639,3 +639,22 @@ Two independent causes, both reproduced against the real code and fixed:
 - Remove the duplicate sign-in "Welcome back" toast when the existing onboarding resume banner appears.
 - Show a calm extra-payment notice when billing staff are reviewing a late confirmed charge.
 - Add platform billing review badges, an audited manual closure flow and refund/credit/dismiss dialogs using existing Modal, ConfirmDialog, Textarea, Button and DataTable components; preview the pro-rata subscription extension before confirmation.
+
+
+## 2026-12-01 — VAPT remediation Step 2 (VAPT-08, VAPT-12, VAPT-15)
+
+- Added HTTPS redirect, one-year HSTS, Permissions-Policy, popup-compatible COOP, CORP and X-Permitted-Cross-Domain-Policies; attempt to suppress X-Powered-By and Server. Kept the existing CSP byte-for-byte (Google/Paystack, PDF WebAssembly and data URLs, blob workers), SPA routing, theme-init and cache rules. No auth, billing, UI or API changes.
+- Added host-specific `public/.well-known/security.txt` and routing before SPA fallback. Includes corporate disclosure link, monitored mailbox requirement and expiry 2027-12-01. Added three regression tests and deployment/acceptance guide `docs/VAPT-STEP2.md`.
+- Validation: 37 source/contract tests passed against the original API source, local Apache HTTPS static fixture checks passed. Full build blocked by missing `vite`; browser navigation blocked. Google, Paystack, PDF downloads, theme prepaint and customer portal must be verified with the deployed build. No new dependencies or database changes.
+
+## 2026-12-01 — VAPT Step 4 (VAPT-05 / VAPT-06): throttle-aware recovery
+
+- `src/services/api.js`: keep the current session and CSRF state if an automatic refresh or CSRF recovery encounters HTTP 429 or the API's explicit `rate_limit_unavailable` 503. Propagate the error rather than replaying the original request or incorrectly reporting an expired session. Existing actual authentication failure behavior is unchanged.
+- `tests/vapt-step4-rate-limit.test.mjs`: execute the interceptor against mocked Axios responses, including real 401 recovery failure and temporary 429/503 responses. No automatic retries or new dependencies. Initial page-load session initialization retains its existing guest fallback if unavailable; reload after the retry interval if initialization is throttled. No UI, CSP, Google, Paystack or PDF code changed.
+
+
+## 2026-12-01 — VAPT Step 5: private environments and retest verification (VAPT-10, T7)
+
+- VAPT-10: added environment label helper and app-root banner for non-production builds, including missing/unrecognized environment values. Explicit `VITE_APP_ENV=production` hides the banner. Warning uses existing theme tokens, occupies normal page flow and is hidden in print; no routing, CSP, auth, session, billing or PDF changes. Set the production environment explicitly before rebuilding.
+- Added staging-only TLS-only Basic Auth/noindex overlay, `docs/ENVIRONMENTS.md`, `docs/VAPT-REMEDIATION.md` and three source tests. Keep private access gate separate from application auth; staging API may need VPN/approved network gateway to preserve CORS and ERP Authorization.
+- Validation: 44 Node tests passed (43 *.test.mjs plus one ERP unit test); three existing contract scripts passed. Local Apache fixtures confirmed auth protection of static assets and SPA fallback. Full Vite build blocked by missing `vite`; actual rendered banner, Google, Paystack, PDF, theme and portal flows need manual verification. No dependencies or database changes.

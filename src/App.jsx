@@ -6,6 +6,7 @@ import PageLoader from './components/ui/PageLoader'
 import useSessionKeepAlive from './hooks/useSessionKeepAlive'
 import Toaster from './components/ui/Toaster'
 import RouteExperience from './components/navigation/RouteExperience'
+import EnvironmentBanner from './components/ui/EnvironmentBanner'
 
 export default function App() {
   const initializeAuth = useAuthStore((s) => s.initialize)
@@ -19,6 +20,7 @@ export default function App() {
 
   return (
     <>
+      <EnvironmentBanner />
       <RouteExperience />
       <Suspense fallback={<PageLoader message="Loading your DigitalInvoice experience…" />}>
         <AppRoutes />
